@@ -30,7 +30,7 @@ Playable Godot 4 3D prototype. This is a first gameplay foundation, not a finish
 
 ## Included
 - Isometric 3D camera
-- 3D arena with procedural cyberpunk city blocks, roads and emissive signage
+- Rain-soaked cyberpunk plaza with modular pavement, reflective puddles, red-leaf planters, neon kiosks, ad panels, street lamps, utility channels and scattered debris
 - Player character and hostile units built from Godot mesh primitives
 - Third-person top-down aiming and projectile combat
 - Enemy pursuit and contact damage
@@ -42,7 +42,7 @@ Playable Godot 4 3D prototype. This is a first gameplay foundation, not a finish
 - Level-up skill points and four upgrade branches: ballistic damage, vitality, EMP tech and loot chance
 
 ## Important asset note
-The current build still uses procedural Godot meshes for characters, enemies and city structures. It does **not** yet include imported, artist-authored GLB character/monster/environment models or animation sets. The new RPG systems are playable prototype implementations; replacing the procedural visuals with licensed external assets remains a separate asset-integration pass.
+The environment pass now adds layered plaza dressing and emissive set pieces, but these are still procedural Godot meshes. The project still does **not** include imported, artist-authored GLB character/monster/environment models, high-resolution material textures, or animation sets. The reference image's cinematic asset quality therefore has not yet been reached. The new RPG systems are playable prototype implementations; replacing the procedural visuals with licensed external assets remains a separate asset-integration pass.
 
 ## Project structure
 - `project.godot` — project settings
