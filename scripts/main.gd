@@ -438,9 +438,9 @@ func _dash() -> void:
 	dash_timer = 0.22
 	dash_cooldown = 1.1
 	var dir := Vector3(
-		Input.get_action_strength("move_right") - Input.get_action_strength("move_left"),
+		(1.0 if Input.is_key_pressed(KEY_D) else 0.0) - (1.0 if Input.is_key_pressed(KEY_A) else 0.0),
 		0,
-		Input.get_action_strength("move_back") - Input.get_action_strength("move_forward")
+		(1.0 if Input.is_key_pressed(KEY_S) else 0.0) - (1.0 if Input.is_key_pressed(KEY_W) else 0.0)
 	)
 	if dir.length_squared() < 0.05:
 		dir = -player.global_basis.z
@@ -510,7 +510,7 @@ func _player_die() -> void:
 	game_over = true
 	paused = true
 	overlay.visible = true
-	status_label.text = "СИГНАЛ ПОТЕРЯН\n\nОПЕРАТОР УСТРАНЁН\nУБИЙСТВ: %d\n\nНажми F5 для перезапуска сцены" % kills
+	overlay_label.text = "СИГНАЛ ПОТЕРЯН\n\nОПЕРАТОР УСТРАНЁН\nУБИЙСТВ: %d\n\nНажми F6 для перезапуска сцены" % kills
 
 func _show_message(text_value: String) -> void:
 	message = text_value
