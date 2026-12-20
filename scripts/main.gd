@@ -43,6 +43,15 @@ var stats_label: Label
 var status_label: Label
 var overlay_label: Label
 var overlay: ColorRect
+var pickups: Array[Node3D] = []
+var inventory_items: Array[Dictionary] = []
+var equipped := {"weapon": "SMART PISTOL", "armor": "STREET ARMOR", "implant": "NEURAL LINK"}
+var skill_points := 0
+var skill_ranks := {"damage": 0, "vitality": 0, "tech": 0, "loot": 0}
+var bonus_damage := 0.0
+var bonus_max_hp := 0.0
+var bonus_emp := 0.0
+var loot_bonus := 0.0
 
 func _ready() -> void:
 	rng.randomize()
@@ -72,6 +81,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_update_player(delta)
 	_update_enemies(delta)
+	_update_pickups(delta)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
@@ -100,6 +110,32 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_KP_SUBTRACT, KEY_MINUS: camera_zoom = minf(38.0, camera_zoom + 2.0)
 			KEY_HOME: camera_zoom = 25.0
 			KEY_F: _interact()
+			KEY_P:
+				if overlay.visible and not inventory_open and not map_open:
+					overlay.visible = false
+				else:
+					_show_skill_tree()
+			KEY_1:
+				if overlay.visible and not inventory_open:
+					_buy_skill(1)
+				else:
+					_equip_inventory_item(0)
+			KEY_2:
+				if overlay.visible and not inventory_open:
+					_buy_skill(2)
+				else:
+					_equip_inventory_item(1)
+			KEY_3:
+				if overlay.visible and not inventory_open:
+					_buy_skill(3)
+				else:
+					_equip_inventory_item(2)
+			KEY_4:
+				if overlay.visible and not inventory_open:
+					_buy_skill(4)
+				else:
+					_equip_inventory_item(3)
+			KEY_5: _use_medkit()
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			camera_zoom = maxf(13.0, camera_zoom - 2.0)
@@ -367,6 +403,16 @@ func _spawn_enemy(pos: Vector3, elite := false) -> void:
 	enemy.set_meta("max_hp", 55.0 if not elite else 180.0)
 	enemy.set_meta("elite", elite)
 	enemy.set_meta("attack_timer", rng.randf_range(0.3, 1.2))
+	var hp_bar := Label3D.new()
+	hp_bar.name = "HealthBar"
+	hp_bar.position = Vector3(0, 2.35, 0)
+	hp_bar.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	hp_bar.font_size = 32
+	hp_bar.pixel_size = 0.006
+	hp_bar.modulate = Color(1.0, 0.22, 0.28)
+	hp_bar.text = "HP %d/%d" % [int(enemy.get_meta("hp")), int(enemy.get_meta("max_hp"))]
+	enemy.add_child(hp_bar)
+	enemy.set_meta("hp_bar", hp_bar)
 	enemy.add_to_group("enemies")
 	enemies.append(enemy)
 
@@ -411,8 +457,12 @@ func _update_enemies(delta: float) -> void:
 func _damage_enemy(enemy: CharacterBody3D, amount: float) -> void:
 	if not is_instance_valid(enemy):
 		return
-	var hp := float(enemy.get_meta("hp")) - amount
+	var hp := float(enemy.get_meta("hp")) - (amount + bonus_damage)
 	enemy.set_meta("hp", hp)
+	var hp_bar: Label3D = enemy.get_meta("hp_bar")
+	if is_instance_valid(hp_bar):
+		hp_bar.text = "HP %d/%d" % [int(maxf(0.0, hp)), int(enemy.get_meta("max_hp"))]
+		hp_bar.modulate = Color(1.0, 0.18, 0.25) if hp / float(enemy.get_meta("max_hp")) < 0.3 else Color(1.0, 0.65, 0.25)
 	_spawn_flash(enemy.global_position + Vector3.UP, Color(1.0, 0.12, 0.3), 0.1)
 	if hp <= 0.0:
 		var elite := bool(enemy.get_meta("elite"))
@@ -421,12 +471,15 @@ func _damage_enemy(enemy: CharacterBody3D, amount: float) -> void:
 		enemies.erase(enemy)
 		kills += 1
 		xp += 35 if elite else 15
+		if rng.randf() < (0.32 + loot_bonus):
+			_drop_loot(enemy.global_position, elite)
 		if xp >= level * 100:
 			xp -= level * 100
 			level += 1
-			player_hp = minf(100.0, player_hp + 20.0)
+			skill_points += 1
+			player_hp = minf(100.0 + bonus_max_hp, player_hp + 20.0)
 			player_energy = 100.0
-			_show_message("УРОВЕНЬ ПОВЫШЕН // LVL %d" % level)
+			_show_message("УРОВЕНЬ ПОВЫШЕН // LVL %d // +1 ОЧКО НАВЫКА (P)" % level)
 		else:
 			_show_message("ЦЕЛЬ УСТРАНЕНА // +XP")
 	else:
@@ -558,7 +611,7 @@ func _build_hud() -> void:
 	bottom.offset_bottom = -18
 	bottom.add_theme_font_size_override("font_size", 14)
 	bottom.add_theme_color_override("font_color", Color(0.65, 0.82, 0.92))
-	bottom.text = "WASD ДВИЖЕНИЕ   ЛКМ ОГОНЬ   R ПЕРЕЗАРЯДКА   SPACE РЫВОК   E EMP   I ИНВЕНТАРЬ   TAB КАРТА   ESC ПАУЗА"
+	bottom.text = "WASD ДВИЖЕНИЕ   ЛКМ ОГОНЬ   R ПЕРЕЗАРЯДКА   SPACE РЫВОК   E EMP   I ИНВЕНТАРЬ   P ДЕРЕВО НАВЫКОВ   TAB КАРТА   ESC ПАУЗА"
 	root.add_child(bottom)
 	overlay = ColorRect.new()
 	overlay.color = Color(0.015, 0.025, 0.055, 0.94)
@@ -578,7 +631,7 @@ func _build_hud() -> void:
 func _update_hud() -> void:
 	if hud_label == null:
 		return
-	hud_label.text = "NEON FALL  //  OPERATOR 07\nHP  %d/100    ENERGY  %d/100" % [int(maxf(0, player_hp)), int(player_energy)]
+	hud_label.text = "NEON FALL  //  OPERATOR 07\nHP  %d/%d    ENERGY  %d/100" % [int(maxf(0, player_hp)), int(100.0 + bonus_max_hp), int(player_energy)]
 	stats_label.text = "LVL %d   XP %d/%d   KILLS %d   WAVE %d" % [level, xp, level * 100, kills, wave]
 	var reload_text := "  RELOADING" if reloading else ""
 	status_label.text = "AMMO  %02d / %03d%s\nDASH  %s    EMP  %s\nHOSTILES  %d" % [ammo, reserve_ammo, reload_text, _cooldown_text(dash_cooldown), _cooldown_text(emp_cooldown), enemies.size()]
@@ -592,8 +645,122 @@ func _cooldown_text(value: float) -> String:
 func _refresh_overlay() -> void:
 	overlay.visible = inventory_open or map_open
 	if inventory_open:
-		overlay_label.text = "КИБЕРНЕТИЧЕСКИЙ ИНТЕРФЕЙС\n\nОПЕРАТОР: CYBER SOLDIER\nУРОВЕНЬ: %d\n\nОРУЖИЕ: SMART PISTOL\nМАГАЗИН: %d / %d\n\nИМПЛАНТЫ\nNEURAL LINK  //  BASIC\nSUBDERMAL ARMOR  //  MK-I\nOPTIC ARRAY  //  ACTIVE\n\nСИСТЕМА СНАРЯЖЕНИЯ БУДЕТ РАСШИРЕНА" % [level, ammo, reserve_ammo]
+		overlay_label.text = "КИБЕРНЕТИЧЕСКИЙ ИНТЕРФЕЙС\n\nОПЕРАТОР: CYBER SOLDIER\nУРОВЕНЬ: %d\n\nОРУЖИЕ: SMART PISTOL\nМАГАЗИН: %d / %d\n\nИМПЛАНТЫ\nNEURAL LINK  //  BASIC\nSUBDERMAL ARMOR  //  MK-I\nOPTIC ARRAY  //  ACTIVE\n\nСЛОТЫ: ОРУЖИЕ / БРОНЯ / ИМПЛАНТ\nПОДБРАННЫЕ ПРЕДМЕТЫ: %d\n1-4 ЭКИПИРОВАТЬ • 5 АПТЕЧКА\n\n%s" % [level, ammo, reserve_ammo, inventory_items.size(), _inventory_text()]
 	elif map_open:
 		overlay_label.text = "NEON DISTRICT // SECTOR 07\n\nГОЛУБОЙ ТРЕУГОЛЬНИК — ОПЕРАТОР\nКРАСНЫЕ МАРКЕРЫ — ВРАГИ\nФИОЛЕТОВЫЕ — ЭЛИТА\n\nКООРДИНАТЫ: X %.1f  Z %.1f\nОБНАРУЖЕНО ЦЕЛЕЙ: %d\n\nКАРТА СЕКТОРА: ТЕСТОВАЯ ЗОНА" % [player.position.x, player.position.z, enemies.size()]
 	elif game_over:
 		overlay_label.text = "СИГНАЛ ПОТЕРЯН"
+
+func _drop_loot(pos: Vector3, elite: bool) -> void:
+	var roll := rng.randf()
+	var kind := "medkit" if roll < 0.28 else ("weapon" if roll < 0.55 else ("armor" if roll < 0.78 else "implant"))
+	var names := {"medkit": "FIELD MEDKIT", "weapon": "RAIL PISTOL" if elite else "BURST SMG", "armor": "REINFORCED VEST", "implant": "OPTIC OVERCLOCK"}
+	var item := {"type": kind, "name": names[kind], "value": 45 if kind == "medkit" else (12 if kind == "weapon" else (25 if kind == "armor" else 8))}
+	if kind == "medkit":
+		item["name"] = "FIELD MEDKIT"
+	var pickup := Node3D.new()
+	pickup.position = pos + Vector3(0, 0.35, 0)
+	var mesh := MeshInstance3D.new()
+	var shape := SphereMesh.new()
+	shape.radius = 0.28
+	shape.height = 0.56
+	mesh.mesh = shape
+	var color := Color(0.1, 1.0, 0.35) if kind == "medkit" else (Color(0.1, 0.8, 1.0) if kind == "weapon" else (Color(0.95, 0.65, 0.12) if kind == "armor" else Color(0.7, 0.2, 1.0)))
+	mesh.material_override = _mat(color, color, 2.0)
+	pickup.add_child(mesh)
+	var label := Label3D.new()
+	label.text = item["name"]
+	label.position.y = 0.55
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.font_size = 24
+	pickup.add_child(label)
+	add_child(pickup)
+	pickups.append(pickup)
+	pickup.set_meta("item", item)
+
+func _update_pickups(delta: float) -> void:
+	for i in range(pickups.size() - 1, -1, -1):
+		var p := pickups[i]
+		if not is_instance_valid(p):
+			pickups.remove_at(i)
+			continue
+		p.rotate_y(delta * 1.4)
+		if p.global_position.distance_to(player.global_position) < 1.65:
+			var item: Dictionary = p.get_meta("item")
+			if item["type"] == "medkit":
+				inventory_items.append(item)
+				_show_message("АПТЕЧКА ПОДОБРАНА // I → 5")
+			else:
+				inventory_items.append(item)
+				_show_message("ЛУТ: %s // I → ЭКИПИРОВАТЬ" % item["name"])
+			p.queue_free()
+			pickups.remove_at(i)
+			_refresh_overlay()
+
+func _inventory_text() -> String:
+	if inventory_items.is_empty():
+		return "ИНВЕНТАРЬ ПУСТ"
+	var lines := PackedStringArray()
+	for i in range(mini(inventory_items.size(), 12)):
+		var item: Dictionary = inventory_items[i]
+		lines.append("%d. %s [%s]" % [i + 1, item["name"], item["type"].to_upper()])
+	return "\n".join(lines)
+
+func _equip_inventory_item(index: int) -> void:
+	if index < 0 or index >= inventory_items.size():
+		return
+	var item: Dictionary = inventory_items[index]
+	var kind: String = item["type"]
+	if kind == "medkit":
+		_use_medkit()
+		return
+	equipped[kind] = item["name"]
+	if kind == "weapon":
+		bonus_damage = float(item["value"])
+	elif kind == "armor":
+		bonus_max_hp = float(item["value"])
+		player_hp = minf(player_hp, 100.0 + bonus_max_hp)
+	elif kind == "implant":
+		bonus_emp = float(item["value"])
+	inventory_items.remove_at(index)
+	_show_message("ЭКИПИРОВАНО: %s" % item["name"])
+	_refresh_overlay()
+
+func _use_medkit() -> void:
+	for i in range(inventory_items.size()):
+		if inventory_items[i]["type"] == "medkit":
+			player_hp = minf(100.0 + bonus_max_hp, player_hp + float(inventory_items[i]["value"]))
+			inventory_items.remove_at(i)
+			_show_message("АПТЕЧКА ИСПОЛЬЗОВАНА")
+			_refresh_overlay()
+			return
+	_show_message("НЕТ АПТЕЧЕК")
+
+func _show_skill_tree() -> void:
+	inventory_open = false
+	map_open = false
+	overlay.visible = true
+	overlay_label.text = "ДЕРЕВО ПРОКАЧКИ // ОЧКИ: %d\n\n1 — BALLISTIC CORE: +8 УРОНА (РАНГ %d)\n2 — SUBDERMAL: +20 MAX HP (РАНГ %d)\n3 — EMP CAPACITOR: +10 EMP DAMAGE (РАНГ %d)\n4 — SCAVENGER: +10%% ШАНС ЛУТА (РАНГ %d)\n\nНАЖМИ 1-4, ЧТОБЫ ПОКУПАТЬ УЛУЧШЕНИЯ\nI — ИНВЕНТАРЬ • P — ЗАКРЫТЬ" % [skill_points, skill_ranks.damage, skill_ranks.vitality, skill_ranks.tech, skill_ranks.loot]
+
+func _buy_skill(index: int) -> void:
+	if skill_points <= 0:
+		_show_message("НЕТ ОЧКОВ НАВЫКА")
+		return
+	skill_points -= 1
+	match index:
+		1:
+			skill_ranks.damage += 1
+			bonus_damage += 8.0
+		2:
+			skill_ranks.vitality += 1
+			bonus_max_hp += 20.0
+			player_hp += 20.0
+		3:
+			skill_ranks.tech += 1
+			bonus_emp += 10.0
+		4:
+			skill_ranks.loot += 1
+			loot_bonus += 0.1
+	_show_skill_tree()
+	_show_message("НАВЫК УЛУЧШЕН")
+
