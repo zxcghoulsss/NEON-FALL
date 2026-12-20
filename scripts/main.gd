@@ -199,42 +199,139 @@ func _box(parent: Node3D, pos: Vector3, size: Vector3, material: Material, colli
 	return visual
 
 func _build_city() -> void:
-	var ground_mat := _mat(Color(0.035, 0.045, 0.075), Color(0.01, 0.025, 0.06), 0.25, 0.35)
-	_box(self, Vector3(0, -0.55, 0), Vector3(ARENA_SIZE, 1, ARENA_SIZE), ground_mat)
-	var road_mat := _mat(Color(0.012, 0.018, 0.03), Color(0.015, 0.06, 0.1), 0.35)
-	_box(self, Vector3(0, -0.035, 0), Vector3(8.5, 0.05, ARENA_SIZE), road_mat, false)
-	_box(self, Vector3(0, -0.025, 0), Vector3(ARENA_SIZE, 0.05, 7.5), road_mat, false)
-	var cyan := _mat(Color(0.02, 0.6, 0.72), Color(0.0, 0.85, 1.0), 2.8)
-	var pink := _mat(Color(0.65, 0.03, 0.32), Color(1.0, 0.0, 0.35), 2.4)
-	var yellow := _mat(Color(0.7, 0.35, 0.04), Color(1.0, 0.45, 0.04), 1.8)
-	for i in range(-19, 20, 4):
-		_box(self, Vector3(0, 0.01, i), Vector3(0.12, 0.035, 1.7), cyan, false)
-		_box(self, Vector3(i, 0.015, 0), Vector3(1.7, 0.035, 0.12), pink, false)
-	var building_mats := [
-		_mat(Color(0.045, 0.055, 0.09), Color(0.02, 0.08, 0.14), 0.35, 0.5),
-		_mat(Color(0.075, 0.035, 0.095), Color(0.13, 0.015, 0.12), 0.4, 0.45),
-		_mat(Color(0.035, 0.075, 0.09), Color(0.0, 0.12, 0.15), 0.45, 0.5)
-	]
-	for x in [-17.0, -11.0, 11.0, 17.0]:
-		for z in [-17.0, -10.0, 10.0, 17.0]:
-			var h := rng.randf_range(5.5, 10.5)
-			var w := rng.randf_range(4.0, 5.8)
-			var d := rng.randf_range(4.0, 5.8)
-			_box(self, Vector3(x, h * 0.5 - 0.1, z), Vector3(w, h, d), building_mats[rng.randi_range(0, 2)])
-			var trim := cyan if rng.randf() > 0.5 else pink
-			_box(self, Vector3(x, 1.3, z - d * 0.5 - 0.035), Vector3(w * 0.72, 0.12, 0.08), trim, false)
-			_box(self, Vector3(x, h - 0.2, z), Vector3(w + 0.12, 0.12, d + 0.12), yellow, false)
-	for i in range(12):
-		var x := rng.randf_range(-20, 20)
-		var z := rng.randf_range(-20, 20)
-		if absf(x) < 6.0 or absf(z) < 5.0:
+	# Rain-soaked corporate plaza: layered pavement, wet reflections, planters and neon storefronts.
+	var ground_mat := _mat(Color(0.055, 0.075, 0.095), Color(0.015, 0.035, 0.055), 0.22, 0.72)
+	var tile_a := _mat(Color(0.075, 0.095, 0.115), Color(0.01, 0.025, 0.04), 0.12, 0.62)
+	var tile_b := _mat(Color(0.035, 0.052, 0.072), Color(0.01, 0.025, 0.04), 0.18, 0.78)
+	var asphalt := _mat(Color(0.018, 0.028, 0.042), Color(0.005, 0.018, 0.03), 0.18, 0.5)
+	var cyan := _mat(Color(0.02, 0.55, 0.68), Color(0.0, 0.72, 1.0), 2.8, 0.35)
+	var pink := _mat(Color(0.62, 0.025, 0.22), Color(1.0, 0.0, 0.22), 2.5, 0.25)
+	var red := _mat(Color(0.36, 0.025, 0.055), Color(0.75, 0.015, 0.04), 0.65, 0.25)
+	var yellow := _mat(Color(0.65, 0.34, 0.055), Color(1.0, 0.42, 0.035), 1.8, 0.25)
+	var dark_metal := _mat(Color(0.018, 0.027, 0.04), Color(0.015, 0.045, 0.065), 0.3, 0.85)
+	_box(self, Vector3(0, -0.55, 0), Vector3(ARENA_SIZE, 1.0, ARENA_SIZE), ground_mat)
+	# Broad dark central plaza / road crossing.
+	_box(self, Vector3(0, -0.025, 0), Vector3(ARENA_SIZE, 0.055, 9.0), asphalt, false)
+	_box(self, Vector3(0, -0.02, 0), Vector3(9.5, 0.06, ARENA_SIZE), asphalt, false)
+	# Modular pavement slabs with narrow recessed seams.
+	for x in range(-21, 22, 3):
+		for z in range(-21, 22, 3):
+			if absf(x) < 5.0 or absf(z) < 4.5:
+				continue
+			var tile_mat: Material = tile_a if (int((x + 21) / 3) + int((z + 21) / 3)) % 2 == 0 else tile_b
+			_box(self, Vector3(float(x), 0.012, float(z)), Vector3(2.92, 0.035, 2.92), tile_mat, false)
+	# Inlaid luminous route markings.
+	for i in range(-20, 21, 4):
+		_box(self, Vector3(0, 0.045, float(i)), Vector3(0.075, 0.025, 1.55), cyan, false)
+		_box(self, Vector3(float(i), 0.045, 0), Vector3(1.55, 0.025, 0.075), pink, false)
+	# Long drainage channels and metallic utility plates.
+	for z in [-8.0, 8.0]:
+		_box(self, Vector3(0, 0.055, z), Vector3(ARENA_SIZE - 3.0, 0.035, 0.12), dark_metal, false)
+	for x in [-8.0, 8.0]:
+		_box(self, Vector3(x, 0.056, 0), Vector3(0.12, 0.035, ARENA_SIZE - 3.0), dark_metal, false)
+	for i in range(18):
+		var px := rng.randf_range(-20.0, 20.0)
+		var pz := rng.randf_range(-20.0, 20.0)
+		if absf(px) < 5.5 or absf(pz) < 5.0:
 			continue
-		var pillar := _box(self, Vector3(x, 1.1, z), Vector3(0.55, 2.2, 0.55), _mat(Color(0.07, 0.09, 0.13), Color(0.02, 0.2, 0.24), 1.2))
-		pillar.name = "StreetPillar"
-	# Arena boundary
+		var puddle := _box(self, Vector3(px, 0.043, pz), Vector3(rng.randf_range(0.5, 1.8), 0.012, rng.randf_range(0.35, 1.1)), _mat(Color(0.025, 0.12, 0.16, 0.72), Color(0.0, 0.12, 0.18), 0.65, 0.9), false)
+		puddle.rotation_degrees.y = rng.randf_range(-35.0, 35.0)
+	# Dark perimeter architecture with lit windows and sign bands.
+	var building_mats := [
+		_mat(Color(0.035, 0.05, 0.075), Color(0.015, 0.05, 0.09), 0.45, 0.72),
+		_mat(Color(0.075, 0.028, 0.065), Color(0.12, 0.008, 0.055), 0.45, 0.62),
+		_mat(Color(0.025, 0.065, 0.075), Color(0.0, 0.11, 0.15), 0.5, 0.7)
+	]
+	for x in [-18.0, -12.0, 12.0, 18.0]:
+		for z in [-18.0, -12.0, 12.0, 18.0]:
+			var h := rng.randf_range(6.5, 11.5)
+			var w := rng.randf_range(4.0, 5.5)
+			var d := rng.randf_range(4.0, 5.5)
+			_box(self, Vector3(x, h * 0.5 - 0.08, z), Vector3(w, h, d), building_mats[rng.randi_range(0, 2)])
+			for floor_index in range(1, 4):
+				var wy := float(floor_index) * 2.0
+				_box(self, Vector3(x, wy, z - d * 0.5 - 0.045), Vector3(w * 0.68, 0.52, 0.055), cyan if floor_index % 2 == 0 else pink, false)
+			_box(self, Vector3(x, h - 0.18, z), Vector3(w + 0.18, 0.12, d + 0.18), yellow, false)
+	# Red-leaf ornamental trees in heavy metal planters.
+	for p in [Vector3(-17, 0, -7), Vector3(-16, 0, 8), Vector3(16, 0, -8), Vector3(17, 0, 7), Vector3(-8, 0, -18), Vector3(8, 0, 18)]:
+		_make_tree(p)
+	# Neon vending kiosks and large illuminated ad panels on the plaza edges.
+	_make_vending_kiosk(Vector3(17.5, 0.0, 0.0), cyan, pink)
+	_make_vending_kiosk(Vector3(-17.5, 0.0, 1.5), pink, cyan)
+	_make_billboard(Vector3(-12.0, 2.0, -9.0), pink, 2.2, 3.5)
+	_make_billboard(Vector3(12.0, 2.0, 9.0), cyan, 2.2, 3.5)
+	# Street lamps, bollards, benches and scattered debris.
+	for p in [Vector3(-9, 0, -13), Vector3(9, 0, -13), Vector3(-9, 0, 13), Vector3(9, 0, 13)]:
+		_make_street_lamp(p, cyan if p.x < 0 else pink)
+	for i in range(22):
+		var px := rng.randf_range(-19.0, 19.0)
+		var pz := rng.randf_range(-19.0, 19.0)
+		if absf(px) < 5.5 or absf(pz) < 5.0:
+			continue
+		var debris_size := Vector3(rng.randf_range(0.12, 0.45), 0.07, rng.randf_range(0.12, 0.4))
+		var debris := _box(self, Vector3(px, 0.12, pz), debris_size, dark_metal, false)
+		debris.rotation_degrees.y = rng.randf_range(0.0, 180.0)
+	# Arena boundary barriers.
 	for p in [Vector3(0, 1.2, -23), Vector3(0, 1.2, 23), Vector3(-23, 1.2, 0), Vector3(23, 1.2, 0)]:
 		var size := Vector3(46, 2.4, 0.5) if p.z != 0 else Vector3(0.5, 2.4, 46)
 		_box(self, p, size, building_mats[0])
+
+func _make_tree(pos: Vector3) -> void:
+	var planter := _mat(Color(0.025, 0.04, 0.055), Color(0.0, 0.07, 0.09), 0.45, 0.85)
+	var trunk_mat := _mat(Color(0.12, 0.065, 0.045), Color(0.08, 0.015, 0.01), 0.2, 0.35)
+	var leaf_mat := _mat(Color(0.42, 0.025, 0.09), Color(0.55, 0.008, 0.035), 0.85, 0.15)
+	_box(self, pos + Vector3(0, 0.28, 0), Vector3(2.3, 0.55, 2.3), planter)
+	var trunk := MeshInstance3D.new()
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.13
+	trunk_mesh.bottom_radius = 0.22
+	trunk_mesh.height = 2.5
+	trunk.mesh = trunk_mesh
+	trunk.material_override = trunk_mat
+	trunk.position = pos + Vector3(0, 1.75, 0)
+	add_child(trunk)
+	for i in range(13):
+		var crown := MeshInstance3D.new()
+		var sphere := SphereMesh.new()
+		var radius := rng.randf_range(0.48, 0.9)
+		sphere.radius = radius
+		sphere.height = radius * 1.8
+		crown.mesh = sphere
+		crown.material_override = leaf_mat
+		crown.position = pos + Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(2.2, 3.8), rng.randf_range(-1.0, 1.0))
+		crown.scale = Vector3(1.0, 0.72, 1.0)
+		add_child(crown)
+
+func _make_vending_kiosk(pos: Vector3, glow_a: Material, glow_b: Material) -> void:
+	var shell := _mat(Color(0.018, 0.035, 0.055), Color(0.0, 0.06, 0.09), 0.45, 0.8)
+	_box(self, pos + Vector3(0, 1.15, 0), Vector3(2.4, 2.3, 1.2), shell)
+	_box(self, pos + Vector3(0, 1.3, -0.62), Vector3(1.75, 1.35, 0.055), glow_a, false)
+	_box(self, pos + Vector3(0, 2.12, -0.65), Vector3(2.0, 0.12, 0.08), glow_b, false)
+	for i in range(4):
+		_box(self, pos + Vector3(-0.58 + float(i) * 0.38, 1.25, -0.67), Vector3(0.16, 0.65, 0.045), glow_b if i % 2 == 0 else glow_a, false)
+	var light := OmniLight3D.new()
+	light.position = pos + Vector3(0, 1.4, -1.0)
+	light.light_color = Color(0.0, 0.8, 1.0) if glow_a == glow_b else Color(0.0, 0.8, 1.0)
+	light.light_energy = 2.2
+	light.omni_range = 6.5
+	add_child(light)
+
+func _make_billboard(pos: Vector3, glow: Material, width: float, height: float) -> void:
+	var frame := _mat(Color(0.025, 0.035, 0.05), Color(0.025, 0.04, 0.06), 0.35, 0.8)
+	_box(self, pos, Vector3(width + 0.3, height + 0.3, 0.28), frame, false)
+	_box(self, pos + Vector3(0, 0, -0.16), Vector3(width, height, 0.035), glow, false)
+	_box(self, pos + Vector3(0, -height * 0.5 - 0.5, 0), Vector3(0.16, 1.0, 0.16), frame)
+
+func _make_street_lamp(pos: Vector3, glow: Material) -> void:
+	var metal := _mat(Color(0.025, 0.04, 0.055), Color(0.01, 0.025, 0.04), 0.25, 0.9)
+	_box(self, pos + Vector3(0, 2.0, 0), Vector3(0.16, 4.0, 0.16), metal)
+	_box(self, pos + Vector3(0, 4.0, -0.42), Vector3(0.85, 0.12, 0.28), glow, false)
+	var light := OmniLight3D.new()
+	light.position = pos + Vector3(0, 3.8, -0.42)
+	light.light_color = Color(0.0, 0.72, 1.0)
+	light.light_energy = 1.4
+	light.omni_range = 5.5
+	add_child(light)
 
 func _build_player() -> void:
 	player = CharacterBody3D.new()
