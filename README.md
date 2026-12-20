@@ -31,7 +31,7 @@ Playable Godot 4 3D prototype. This is a first gameplay foundation, not a finish
 ## Included
 - Isometric 3D camera
 - Rain-soaked cyberpunk plaza with modular pavement, reflective puddles, red-leaf planters, neon kiosks, ad panels, street lamps, utility channels and scattered debris
-- Player character and hostile units built from Godot mesh primitives
+- Player and enemy visuals load external GLB models from `assets/models/` when supplied, with procedural fallback meshes
 - Third-person top-down aiming and projectile combat
 - Enemy pursuit and contact damage
 - EMP pulse, dash, reload, ammo, XP, levels and waves
@@ -42,7 +42,7 @@ Playable Godot 4 3D prototype. This is a first gameplay foundation, not a finish
 - Level-up skill points and four upgrade branches: ballistic damage, vitality, EMP tech and loot chance
 
 ## Important asset note
-The environment pass now adds layered plaza dressing and emissive set pieces, but these are still procedural Godot meshes. The project still does **not** include imported, artist-authored GLB character/monster/environment models, high-resolution material textures, or animation sets. The reference image's cinematic asset quality therefore has not yet been reached. The new RPG systems are playable prototype implementations; replacing the procedural visuals with licensed external assets remains a separate asset-integration pass.
+The project now has GLB loading hooks for the player and two enemy types. See `assets/README.md` for exact CC0 downloads, filenames and folder paths. Binary model files are not bundled in the repository yet; until you place them there, the game intentionally uses its procedural fallback meshes. The suggested first Mint character/robot models are static and have no skeletal animation. The Afterglow city scene is a separate optional environment asset that still needs scale/origin/collision validation. The new RPG systems are playable prototype implementations; replacing the procedural visuals with licensed external assets remains a separate asset-integration pass.
 
 ## Project structure
 - `project.godot` — project settings
