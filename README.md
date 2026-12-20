@@ -19,7 +19,8 @@ Playable Godot 4 3D prototype. This is a first gameplay foundation, not a finish
 - R — reload
 - Space — dash
 - E — EMP area attack
-- I — cybernetic equipment screen
+- I — inventory and equipment screen (1–4 equip collected items, 5 use a medkit)
+- P — skill tree (spend skill points with 1–4)
 - TAB — sector map/info
 - Mouse wheel / +/- — camera zoom
 - Home — reset camera zoom
@@ -34,10 +35,14 @@ Playable Godot 4 3D prototype. This is a first gameplay foundation, not a finish
 - Third-person top-down aiming and projectile combat
 - Enemy pursuit and contact damage
 - EMP pulse, dash, reload, ammo, XP, levels and waves
-- HUD and inventory/map information panels
+- HUD and inventory/map panels
+- Enemy health readouts above hostile units
+- Enemy loot drops: medkits, weapons, armor and implants; walk over drops to collect
+- Equipment slots with weapon damage, armor health and implant bonuses
+- Level-up skill points and four upgrade branches: ballistic damage, vitality, EMP tech and loot chance
 
 ## Important asset note
-This starter project uses procedural meshes for its character and enemies. It does **not** yet contain the detailed external GLB character/environment asset packs or authored animation sets. Those need to be added as licensed asset files in a later pass.
+The current build still uses procedural Godot meshes for characters, enemies and city structures. It does **not** yet include imported, artist-authored GLB character/monster/environment models or animation sets. The new RPG systems are playable prototype implementations; replacing the procedural visuals with licensed external assets remains a separate asset-integration pass.
 
 ## Project structure
 - `project.godot` — project settings
