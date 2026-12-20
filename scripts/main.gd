@@ -334,7 +334,7 @@ func _update_bullets(delta: float) -> void:
 		var node: Node3D = b.node
 		b.life -= delta
 		node.position += b.velocity * delta
-		var removed := b.life <= 0.0
+		var removed: bool = float(b.life) <= 0.0
 		for enemy in enemies:
 			if is_instance_valid(enemy) and node.global_position.distance_to(enemy.global_position + Vector3.UP * 0.8) < 0.95:
 				_damage_enemy(enemy, float(b.damage))
