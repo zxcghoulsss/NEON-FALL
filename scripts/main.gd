@@ -645,7 +645,7 @@ func _cooldown_text(value: float) -> String:
 func _refresh_overlay() -> void:
 	overlay.visible = inventory_open or map_open
 	if inventory_open:
-		overlay_label.text = "КИБЕРНЕТИЧЕСКИЙ ИНТЕРФЕЙС\n\nОПЕРАТОР: CYBER SOLDIER\nУРОВЕНЬ: %d\n\nОРУЖИЕ: SMART PISTOL\nМАГАЗИН: %d / %d\n\nИМПЛАНТЫ\nNEURAL LINK  //  BASIC\nSUBDERMAL ARMOR  //  MK-I\nOPTIC ARRAY  //  ACTIVE\n\nСЛОТЫ: ОРУЖИЕ / БРОНЯ / ИМПЛАНТ\nПОДБРАННЫЕ ПРЕДМЕТЫ: %d\n1-4 ЭКИПИРОВАТЬ • 5 АПТЕЧКА\n\n%s" % [level, ammo, reserve_ammo, inventory_items.size(), _inventory_text()]
+		overlay_label.text = "КИБЕРНЕТИЧЕСКИЙ ИНТЕРФЕЙС\n\nОПЕРАТОР: CYBER SOLDIER\nУРОВЕНЬ: %d\n\nОРУЖИЕ: %s\nБРОНЯ: %s\nИМПЛАНТ: %s\nМАГАЗИН: %d / %d\n\nСЛОТЫ: ОРУЖИЕ / БРОНЯ / ИМПЛАНТ\nПОДБРАННЫЕ ПРЕДМЕТЫ: %d\n1-4 ЭКИПИРОВАТЬ • 5 АПТЕЧКА\n\n%s" % [level, equipped["weapon"], equipped["armor"], equipped["implant"], ammo, reserve_ammo, inventory_items.size(), _inventory_text()]
 	elif map_open:
 		overlay_label.text = "NEON DISTRICT // SECTOR 07\n\nГОЛУБОЙ ТРЕУГОЛЬНИК — ОПЕРАТОР\nКРАСНЫЕ МАРКЕРЫ — ВРАГИ\nФИОЛЕТОВЫЕ — ЭЛИТА\n\nКООРДИНАТЫ: X %.1f  Z %.1f\nОБНАРУЖЕНО ЦЕЛЕЙ: %d\n\nКАРТА СЕКТОРА: ТЕСТОВАЯ ЗОНА" % [player.position.x, player.position.z, enemies.size()]
 	elif game_over:
