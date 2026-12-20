@@ -349,14 +349,33 @@ func _build_player() -> void:
 	var armor := _mat(Color(0.07, 0.11, 0.16), Color(0.0, 0.25, 0.32), 0.5, 0.75)
 	var glow := _mat(Color(0.0, 0.75, 0.9), Color(0.0, 0.9, 1.0), 3.0, 0.35)
 	var dark := _mat(Color(0.018, 0.025, 0.04), Color(0.02, 0.08, 0.12), 0.5, 0.65)
-	_make_capsule_part(player, Vector3(0, 1.05, 0), 0.42, 0.78, armor)
-	_make_sphere_part(player, Vector3(0, 1.83, 0), 0.29, dark)
-	_make_box_part(player, Vector3(0, 1.86, -0.245), Vector3(0.36, 0.1, 0.08), glow)
-	_make_box_part(player, Vector3(-0.49, 1.15, 0), Vector3(0.22, 0.5, 0.25), dark)
-	_make_box_part(player, Vector3(0.49, 1.15, 0), Vector3(0.22, 0.5, 0.25), dark)
-	_make_box_part(player, Vector3(0, 0.42, 0), Vector3(0.65, 0.24, 0.38), dark)
-	_make_box_part(player, Vector3(0, 1.35, -0.42), Vector3(0.12, 0.13, 0.65), glow)
+	if not _attach_glb_model(player, "res://assets/models/player/cyberpunk_man.glb", 1.0):
+		_make_capsule_part(player, Vector3(0, 1.05, 0), 0.42, 0.78, armor)
+		_make_sphere_part(player, Vector3(0, 1.83, 0), 0.29, dark)
+		_make_box_part(player, Vector3(0, 1.86, -0.245), Vector3(0.36, 0.1, 0.08), glow)
+		_make_box_part(player, Vector3(-0.49, 1.15, 0), Vector3(0.22, 0.5, 0.25), dark)
+		_make_box_part(player, Vector3(0.49, 1.15, 0), Vector3(0.22, 0.5, 0.25), dark)
+		_make_box_part(player, Vector3(0, 0.42, 0), Vector3(0.65, 0.24, 0.38), dark)
+		_make_box_part(player, Vector3(0, 1.35, -0.42), Vector3(0.12, 0.13, 0.65), glow)
 	player.add_to_group("player")
+
+func _attach_glb_model(parent: Node3D, model_path: String, model_scale: float = 1.0) -> bool:
+	if not ResourceLoader.exists(model_path):
+		return false
+	var packed_scene := load(model_path) as PackedScene
+	if packed_scene == null:
+		push_warning("NEON FALL: GLB could not be imported as PackedScene: " + model_path)
+		return false
+	var instance := packed_scene.instantiate()
+	if not (instance is Node3D):
+		push_warning("NEON FALL: GLB root is not Node3D: " + model_path)
+		instance.queue_free()
+		return false
+	var model_root := instance as Node3D
+	model_root.name = "Imported3DModel"
+	model_root.scale = Vector3.ONE * model_scale
+	parent.add_child(model_root)
+	return true
 
 func _make_box_part(parent: Node3D, pos: Vector3, size: Vector3, material: Material) -> void:
 	var mesh := BoxMesh.new()
@@ -493,9 +512,11 @@ func _spawn_enemy(pos: Vector3, elite := false) -> void:
 	collision.position.y = 0.9
 	enemy.add_child(collision)
 	var armor := _mat(Color(0.24, 0.035, 0.08) if not elite else Color(0.18, 0.04, 0.26), Color(0.9, 0.015, 0.08) if not elite else Color(0.55, 0.0, 1.0), 1.6 if not elite else 2.5, 0.65)
-	_make_capsule_part(enemy, Vector3(0, 1.0, 0), 0.42 if not elite else 0.52, 0.82, armor)
-	_make_sphere_part(enemy, Vector3(0, 1.72, 0), 0.26, armor)
-	_make_box_part(enemy, Vector3(0, 1.74, -0.23), Vector3(0.31, 0.09, 0.07), _mat(Color(1, 0.05, 0.08), Color(1, 0.0, 0.03), 3.0))
+	var enemy_model_path := "res://assets/models/enemies/black_humanoid_robot.glb" if elite else "res://assets/models/enemies/green_humanoid_robot.glb"
+	if not _attach_glb_model(enemy, enemy_model_path, 1.0):
+		_make_capsule_part(enemy, Vector3(0, 1.0, 0), 0.42 if not elite else 0.52, 0.82, armor)
+		_make_sphere_part(enemy, Vector3(0, 1.72, 0), 0.26, armor)
+		_make_box_part(enemy, Vector3(0, 1.74, -0.23), Vector3(0.31, 0.09, 0.07), _mat(Color(1, 0.05, 0.08), Color(1, 0.0, 0.03), 3.0))
 	enemy.set_meta("hp", 55.0 if not elite else 180.0)
 	enemy.set_meta("max_hp", 55.0 if not elite else 180.0)
 	enemy.set_meta("elite", elite)
