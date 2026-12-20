@@ -41,6 +41,7 @@ var world_environment: WorldEnvironment
 var hud_label: Label
 var stats_label: Label
 var status_label: Label
+var overlay_label: Label
 var overlay: ColorRect
 
 func _ready() -> void:
@@ -80,7 +81,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			_refresh_overlay()
 		else:
 			paused = not paused
-			get_tree().paused = paused
 			_show_message("ПАУЗА" if paused else "БОЙ ПРОДОЛЖАЕТСЯ")
 		get_viewport().set_input_as_handled()
 	elif event is InputEventKey and event.pressed and not event.echo:
@@ -282,8 +282,8 @@ func _mouse_ground_position() -> Vector3:
 
 func _update_player(delta: float) -> void:
 	var input_dir := Vector2(
-		Input.get_action_strength("move_right") - Input.get_action_strength("move_left"),
-		Input.get_action_strength("move_back") - Input.get_action_strength("move_forward")
+		(1.0 if Input.is_key_pressed(KEY_D) else 0.0) - (1.0 if Input.is_key_pressed(KEY_A) else 0.0),
+		(1.0 if Input.is_key_pressed(KEY_S) else 0.0) - (1.0 if Input.is_key_pressed(KEY_W) else 0.0)
 	)
 	var direction := Vector3(input_dir.x, 0, input_dir.y)
 	if direction.length() > 1.0:
@@ -509,7 +509,6 @@ func _interact() -> void:
 func _player_die() -> void:
 	game_over = true
 	paused = true
-	get_tree().paused = true
 	overlay.visible = true
 	status_label.text = "СИГНАЛ ПОТЕРЯН\n\nОПЕРАТОР УСТРАНЁН\nУБИЙСТВ: %d\n\nНажми F5 для перезапуска сцены" % kills
 
@@ -566,15 +565,15 @@ func _build_hud() -> void:
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.visible = false
 	root.add_child(overlay)
-	status_label = Label.new()
-	status_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	status_label.position = Vector2(-270, -130)
-	status_label.size = Vector2(540, 260)
-	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	status_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	status_label.add_theme_font_size_override("font_size", 22)
-	status_label.add_theme_color_override("font_color", Color(0.2, 0.9, 1.0))
-	overlay.add_child(status_label)
+	overlay_label = Label.new()
+	overlay_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	overlay_label.position = Vector2(-270, -130)
+	overlay_label.size = Vector2(540, 260)
+	overlay_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	overlay_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	overlay_label.add_theme_font_size_override("font_size", 22)
+	overlay_label.add_theme_color_override("font_color", Color(0.2, 0.9, 1.0))
+	overlay.add_child(overlay_label)
 
 func _update_hud() -> void:
 	if hud_label == null:
@@ -593,8 +592,8 @@ func _cooldown_text(value: float) -> String:
 func _refresh_overlay() -> void:
 	overlay.visible = inventory_open or map_open
 	if inventory_open:
-		status_label.text = "КИБЕРНЕТИЧЕСКИЙ ИНТЕРФЕЙС\n\nОПЕРАТОР: CYBER SOLDIER\nУРОВЕНЬ: %d\n\nОРУЖИЕ: SMART PISTOL\nМАГАЗИН: %d / %d\n\nИМПЛАНТЫ\nNEURAL LINK  //  BASIC\nSUBDERMAL ARMOR  //  MK-I\nOPTIC ARRAY  //  ACTIVE\n\nСИСТЕМА СНАРЯЖЕНИЯ БУДЕТ РАСШИРЕНА" % [level, ammo, reserve_ammo]
+		overlay_label.text = "КИБЕРНЕТИЧЕСКИЙ ИНТЕРФЕЙС\n\nОПЕРАТОР: CYBER SOLDIER\nУРОВЕНЬ: %d\n\nОРУЖИЕ: SMART PISTOL\nМАГАЗИН: %d / %d\n\nИМПЛАНТЫ\nNEURAL LINK  //  BASIC\nSUBDERMAL ARMOR  //  MK-I\nOPTIC ARRAY  //  ACTIVE\n\nСИСТЕМА СНАРЯЖЕНИЯ БУДЕТ РАСШИРЕНА" % [level, ammo, reserve_ammo]
 	elif map_open:
-		status_label.text = "NEON DISTRICT // SECTOR 07\n\nГОЛУБОЙ ТРЕУГОЛЬНИК — ОПЕРАТОР\nКРАСНЫЕ МАРКЕРЫ — ВРАГИ\nФИОЛЕТОВЫЕ — ЭЛИТА\n\nКООРДИНАТЫ: X %.1f  Z %.1f\nОБНАРУЖЕНО ЦЕЛЕЙ: %d\n\nКАРТА СЕКТОРА: ТЕСТОВАЯ ЗОНА" % [player.position.x, player.position.z, enemies.size()]
+		overlay_label.text = "NEON DISTRICT // SECTOR 07\n\nГОЛУБОЙ ТРЕУГОЛЬНИК — ОПЕРАТОР\nКРАСНЫЕ МАРКЕРЫ — ВРАГИ\nФИОЛЕТОВЫЕ — ЭЛИТА\n\nКООРДИНАТЫ: X %.1f  Z %.1f\nОБНАРУЖЕНО ЦЕЛЕЙ: %d\n\nКАРТА СЕКТОРА: ТЕСТОВАЯ ЗОНА" % [player.position.x, player.position.z, enemies.size()]
 	elif game_over:
-		status_label.text = "СИГНАЛ ПОТЕРЯН"
+		overlay_label.text = "СИГНАЛ ПОТЕРЯН"
