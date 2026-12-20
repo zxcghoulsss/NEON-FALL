@@ -24,7 +24,8 @@ Playable Godot 4 3D prototype. This is a first gameplay foundation, not a finish
 - Mouse wheel / +/- — camera zoom
 - Home — reset camera zoom
 - ESC — pause / close panels
-- F5 — restart the running scene from the editor
+- F5 — run the whole project from the editor
+- F6 — run/restart the current main scene (also after game over)
 
 ## Included
 - Isometric 3D camera
